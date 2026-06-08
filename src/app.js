@@ -25,9 +25,8 @@ const STORAGE_KEY = "ssp_session_v1";
  * - use regex, not DOM APIs
  */
 function sanitizeUsername(input) {
-  // TODO: implement
-  return "";
-
+  const str = String(input ?? "");
+  return str.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 20);
   
 }
 
@@ -40,7 +39,15 @@ function sanitizeUsername(input) {
  * - MUST use textContent (not innerHTML)
  */
 function renderNotifications(listEl, notifications) {
-  // TODO: implement
+  if (!listEl) return;
+  listEl.innerHTML = "";
+  if (!Array.isArray(notifications)) return;
+
+  for (const note of notifications) {
+    const li = document.createElement("li");
+    li.textContent = String(note);
+    listEl.appendChild(li);
+  }
 }
 
 /** -----------------------------
@@ -62,8 +69,21 @@ function renderNotifications(listEl, notifications) {
  *   - notifications: array of strings
  */
 function parseProfileJson(jsonText) {
-  // TODO: implement
-  return null;
+  try {
+    const obj = JSON.parse(jsonText);
+
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+
+    const { displayName, role, notifications } = obj;
+
+    if (typeof displayName !== "string") return null;
+    if (typeof role !== "string" || !["user", "admin"].includes(role)) return null;
+    if (!Array.isArray(notifications) || !notifications.every(n => typeof n === "string")) return null;
+
+    return { displayName, role, notifications };
+  } catch (_) {
+    return null;
+  }
 }
 
 /** -----------------------------
@@ -80,8 +100,15 @@ function parseProfileJson(jsonText) {
  * - Return parsed profile object or null
  */
 async function fetchUserProfile(url) {
-  // TODO: implement
-  return null;
+  try {
+    const response = await fetch(url);
+    if (!response || !response.ok) return null;
+
+    const text = await response.text();
+    return parseProfileJson(text);
+  } catch (_) {
+    return null;
+  }
 }
 
 /** -----------------------------
@@ -99,7 +126,16 @@ async function fetchUserProfile(url) {
  * - Must NOT store notifications (assume those are dynamic)
  */
 function saveSessionToStorage(profile) {
-  // TODO: implement
+  if (!profile || typeof profile !== "object") return;
+
+  const session = {
+    displayName: profile.displayName,
+    role: profile.role
+  };
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  } catch (_) {}
 }
 
 /**
@@ -109,8 +145,19 @@ function saveSessionToStorage(profile) {
  * - Return object { displayName, role } if valid
  */
 function loadSessionFromStorage() {
-  // TODO: implement
-  return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+    if (typeof obj.displayName !== "string") return null;
+    if (typeof obj.role !== "string") return null;
+
+    return { displayName: obj.displayName, role: obj.role };
+  } catch (_) {
+    return null;
+  }
 }
 
 /** -----------------------------
@@ -128,8 +175,8 @@ function loadSessionFromStorage() {
  * client-side logic can be manipulated; real authorization is server-side.
  */
 function computeAccessStatus(profile) {
-  // TODO: implement
-  return "DENIED";
+  if (!profile || typeof profile !== "object") return "DENIED";
+  return profile.role === "admin" ? "GRANTED" : "DENIED";
 }
 
 /** -----------------------------

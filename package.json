@@ -5,7 +5,6 @@
   "type": "commonjs",
   "scripts": {
     "test": "jest --runInBand",
-
     "test:sanitize": "jest sanitizeUsername --runInBand",
     "test:dom": "jest renderNotifications --runInBand",
     "test:json": "jest parseProfileJson --runInBand",
